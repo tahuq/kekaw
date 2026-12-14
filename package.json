@@ -1,0 +1,5 @@
+{
+  "name": "kekaw",
+  "version": "0.1.0",
+  "description": "V7 time checks for UUIDs and IDs (typescript, single file, no dependencies)"
+}
