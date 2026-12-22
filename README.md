@@ -1,102 +1,105 @@
-# kekaw
+# weruf
 
-Lint-style v7 time checks for UUIDs and IDs, implemented in TypeScript with zero dependencies.
+Semantic version range checker: the weruf CLI examines release numbers for trouble in how caret notation widens, then signals the outcome through its exit status.
 
-V7 time checks for UUIDs and IDs (typescript, single file, no dependencies)
+In weruf you have a TypeScript program that spells out what a caret range admits.
 
-## Documentation
 
-- [Usage](./USAGE.md)
-- [Design](./DESIGN.md)
+## Further material
 
-## Quick start
+- USAGE.md walks through switches and status values
+- DESIGN.md says what is deliberately included and how reports are shaped
+- FAQ.md collects recurring puzzles about caret ranges
+- CHANGELOG.md records how one release differs from the last
+- EXAMPLES.md shows sample version lists beside their output
+- packaged releases and a wiki belong to the gomyx/weruf project
+
+## Why it exists
+
+Here is the context. A candidate or beta build ranks lower than the finished release sharing its numbers. Also, when the leading number is zero, a caret allows far less movement than it does from major version one upward.
+
+## Installation
 
 ```sh
-npx kekaw sample.uuid
+npm i -g gomyx/weruf
 ```
 
-From code:
+One file holds everything and no outside packages are pulled in. It runs under Node from version 20.
+
+## Invocation
+
+```sh
+npx --yes weruf versions.txt
+```
+
+Use from a script of your own:
 
 ```ts
-import { run } from "./index";
+import * as weruf from "weruf";
 
-process.exitCode = run(["--apply", "sample.uuid"]);
+const status = weruf.run(["versions.txt", "--format", "ndjson"]);
+process.exit(status);
 ```
 
-Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+A status of 0 is success, 1 means remarks were made, and 4 means the list of versions was unreadable.
 
-## The problem
+## Command switches
 
-What goes wrong in practice: uppercase and lowercase hex forms denote the same UUID; and separately, byte order of UUIDs differs in some Microsoft formats.
-
-## Setup
-
-```sh
-npm install github:tahuq/kekaw
-```
-
-Zero dependencies; requires Node 20 or newer.
-
-## Checks
-
-- UUID version 7 is time-ordered, version 4 is random.
-- Some systems store UUIDs with braces or without hyphens.
-- ULIDs use Crockford base32 and sort lexically by time.
-
-## Command-line options
-
-| Option | Effect |
+| Option | Behaviour |
 |---|---|
-| `--apply` | write fixes to a new file |
-| `--json` | emit a JSON array of findings |
-| `--stop` | halt after the first failing check |
-| `--first N` | check only the first N identifiers |
-| `--no-output` | only the exit status matters |
+| `--format ndjson` | print findings as individual JSON lines |
+| `--write` | emit a mended file called <input>.fixed |
+| `--fail-fast` | end processing on the first complaint |
+| `--silent` | hide all messages and rely upon the status |
 
-## Not supported
+## Problems it reports
 
-Pathological inputs may be slow; correctness wins.
+- A numeric part may not begin with a superfluous zero.
+- Whatever follows the plus sign plays no role when ranking versions.
+- Among prerelease labels, those made of digits are ordered by value and the rest by character order.
 
-## Common questions
+## Common queries
 
-**CI friendly?**
-Yes; exit status plus optional JSON.
+**Could it change the file holding my versions?**
+It will not. The `--write` switch puts results into a new file and keeps your source intact.
 
-**Does it touch the original UUIDs and IDs?**
-Never. Fixes, if requested, go to a new file.
+**Why a single source file?**
+Copying it into a project is painless, and reading it through takes only minutes.
 
-**Same input, same output?**
-Yes, byte for byte.
+**Is output order stable?**
+Items are listed by where they appear, then by rule.
 
 
-## Reporting issues
+## Current shortcomings
 
-Please paste the exact input; most bugs are edge cases.
+A badly formed version is pointed out and left for you to correct.
 
-## Reference
+## Contributing
 
-Uppercase and lowercase hex forms denote the same UUID. Byte order of UUIDs differs in some Microsoft formats. UUID version 7 is time-ordered, version 4 is random. Some systems store UUIDs with braces or without hyphens. ULIDs use Crockford base32 and sort lexically by time. The nil UUID (all zeros) often slips through validation.
+Pull requests that include a reproducing sample go through without friction.
 
-## Example run
+## Background on versioning
+
+Anything tagged as a prerelease precedes the plain release of identical major, minor and patch numbers. The caret operator behaves one way for 0.x and another for 1.x onwards. Writing 01 where 1 belongs breaks the specification. Two builds differing only in metadata have equal rank. Identifiers like 9 and 10 in a prerelease compare as numbers, whereas words compare alphabetically. Git tags often start with the letter v, which the formal SemVer syntax does not contain.
+
+## What the report looks like
 
 ```
-[FIXABLE] kekaw identifier=1 uppercase and lowercase hex forms denote the same UUID
-[FIXABLE] kekaw identifier=2 byte order of UUIDs differs in some Microsoft formats
-[WARN] kekaw identifier=3 UUID version 7 is time-ordered, version 4 is random
-[WARN] kekaw identifier=4 some systems store UUIDs with braces or without hyphens
-[FIXABLE] kekaw identifier=5 ULIDs use Crockford base32 and sort lexically by time
-[OK] kekaw identifier=6 the nil UUID (all zeros) often slips through validation
-[OK] kekaw identifier=7 uppercase and lowercase hex forms denote the same UUID
+1) Info. weruf observed that anything tagged as a prerelease precedes the plain release of identical major, minor and patch numbers
+2) Good. weruf observed that the caret operator behaves one way for 0.x and another for 1.x onwards
+3) Good. weruf observed that writing 01 where 1 belongs breaks the specification
+4) Info. weruf observed that two builds differing only in metadata have equal rank
+5) Info. weruf observed that identifiers like 9 and 10 in a prerelease compare as numbers, whereas words compare alphabetically
 ```
 
-## How it is tested
+## Verification
 
-Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
+Saved examples cover the rules one by one, and each expected report must be reproduced exactly. New examples arrive whenever a defect is closed.
 
-## Principles
+## Design decisions
 
-Stable ordering of results. Results on stdout, errors on stderr. Unclear input is flagged rather than interpreted.
+The report itself goes to stdout and trouble messages go to stderr. Lenient behaviour has to be requested with a switch. Where meaning is uncertain, the tool raises it instead of choosing.
 
-## Releases
+## Release notes
 
-- No release yet.
+- History opens at tag v0.1.0.
